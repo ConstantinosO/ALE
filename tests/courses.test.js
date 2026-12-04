@@ -44,3 +44,17 @@ test('every essay bank validates and links only to its own course\'s topics', ()
     }
   }
 });
+
+// A bad regex replacement once turned "€38.600.000 / €1" into "\x01" and left
+// orphaned tails like "όρια.000". Any figure must start with a digit or €.
+test('no control characters or orphaned number fragments in course data', () => {
+  for (const cid of ['basikes-arxes', 'klados-zois', 'genikos-klados']) {
+    for (const f of ['content.json', 'essay-bank.json', 'exam-analysis.json']) {
+      let s;
+      try { s = readFileSync(`data/${cid}/${f}`, 'utf8'); } catch { continue; }
+      assert.ok(!/\u000[0-8]/.test(s), `${cid}/${f} has a control character`);
+      const bad = s.match(/[^\d€\s(]\.\d{3}(?!\d)/u);
+      assert.ok(!bad, `${cid}/${f} has an orphaned figure near "${bad && s.slice(bad.index - 40, bad.index + 20)}"`);
+    }
+  }
+});
